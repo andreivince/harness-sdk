@@ -53,6 +53,63 @@ print(f"Conversation: {json.dumps(agent.messages, indent=4)}")
 
 For the TypeScript equivalent and the full configuration reference, see [Bedrock guardrails](../model-providers/amazon-bedrock/#guardrails).
 
+#### Contextual grounding
+
+To check a model response against retrieved source material, supply a grounding source
+and a query. Enabling a contextual grounding policy on your guardrail does not identify
+those inputs for you. Strands does not automatically tag tool results as grounding
+sources.
+
+<Tabs>
+<Tab label="Python">
+Pass explicit `guardContent` blocks to the agent. The model provider preserves their
+`qualifiers` when building the Amazon Bedrock request. Replace the guardrail ID and
+version below with a guardrail that has contextual grounding checks enabled:
+
+```python
+from strands import Agent
+from strands.models import BedrockModel
+
+agent = Agent(
+    model=BedrockModel(
+        guardrail_id="your-guardrail-id",
+        guardrail_version="1",
+    )
+)
+
+response = agent([
+    {
+        "guardContent": {
+            "text": {
+                "text": "Our return window is 30 days from delivery.",
+                "qualifiers": ["grounding_source", "guard_content"],
+            }
+        }
+    },
+    {
+        "guardContent": {
+            "text": {
+                "text": "How long do I have to return an order?",
+                "qualifiers": ["query", "guard_content"],
+            }
+        }
+    },
+])
+print(response)
+```
+</Tab>
+</Tabs>
+
+The `grounding_source` and `query` qualifiers identify the reference text and the
+question. Including `guard_content` also subjects that text to the guardrail's other
+policies. Contextual grounding evaluates the model response, so it runs on output.
+See the [Amazon Bedrock contextual grounding guide][contextual-grounding] for qualifier
+behavior and policy configuration.
+
+[contextual-grounding]: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html#guardrails-contextual-grounding-converse-api
+
+#### Shadow mode
+
 To soft-launch your own guardrails, use hooks with Bedrock's ApplyGuardrail API in shadow mode. This tracks when a guardrail would trigger without blocking content, so you can monitor and tune it before you enforce.
 
 Steps:
